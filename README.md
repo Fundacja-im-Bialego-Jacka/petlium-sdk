@@ -8,9 +8,9 @@ Each [GitHub release](https://github.com/bialyjack/petlium-sdk/releases) include
 
 | SDK | Install in your project |
 | --- | --- |
-| [TypeScript](https://github.com/bialyjack/petlium-sdk/releases/tag/typescript/v0.1.0) | `npm install https://github.com/bialyjack/petlium-sdk/releases/download/typescript/v0.1.0/petlium-0.1.0.tgz` |
+| [TypeScript](https://www.npmjs.com/package/petlium/v/0.1.0) | `npm install petlium@0.1.0` |
 | [Go](https://github.com/bialyjack/petlium-sdk/releases/tag/go/v0.1.0) | `go get github.com/bialyjack/petlium-sdk/go@v0.1.0` |
-| [Rust](https://github.com/bialyjack/petlium-sdk/releases/tag/rust/v0.1.0) | `cargo add petlium --git https://github.com/bialyjack/petlium-sdk.git --tag rust/v0.1.0` |
+| [Rust](https://crates.io/crates/petlium/0.1.0) | `cargo add petlium@=0.1.0` |
 | [Python](https://pypi.org/project/petlium/0.1.0/) | `python -m pip install petlium==0.1.0` |
 | [PHP](https://packagist.org/packages/petlium/sdk) | `composer require petlium/sdk:0.1.0` |
 | [Ruby](https://rubygems.org/gems/petlium/versions/0.1.0) | `gem install petlium -v 0.1.0` |
