@@ -5,9 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Validate a candidate tag without publishing
+        description: SDK tag to validate
         required: true
         default: typescript/v0.1.0
+      publish_existing:
+        description: Publish a verified Python or Ruby GitHub release to its registry
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +37,7 @@ jobs:
           echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
 
   checks:
+    if: ${{ !inputs.publish_existing }}
     needs: version
     uses: ./.github/workflows/ci.yml
 
@@ -54,7 +59,13 @@ jobs:
 
   publish:
     needs: [version, release]
-    if: github.event_name == 'push' && github.event.repository.private == false && vars.PUBLISH_PACKAGES == 'true' && needs.version.outputs.sdk != 'go'
+    if: |
+      !cancelled() && needs.version.result == 'success' && github.event.repository.private == false &&
+      ((github.event_name == 'push' && needs.release.result == 'success' &&
+        vars.PUBLISH_PACKAGES == 'true' && needs.version.outputs.sdk != 'go') ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish_existing &&
+        github.ref == 'refs/heads/main' && inputs.tag == vars.PUBLISH_EXISTING_TAG &&
+        (needs.version.outputs.sdk == 'python' || needs.version.outputs.sdk == 'ruby')))
     environment: ${{ needs.version.outputs.sdk }}
     runs-on: ubuntu-24.04
     permissions:
@@ -66,7 +77,24 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Fetch and verify the previously tested release
+        if: inputs.publish_existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          EXPECTED_MANIFEST: ${{ vars.PUBLISH_EXISTING_SHA256 }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern SHA256SUMS
+          echo "$EXPECTED_MANIFEST  SHA256SUMS" | sha256sum --check
+          mkdir artifacts
+          while read -r hash file; do
+            [[ "$file" =~ ^artifacts/petlium-[a-zA-Z0-9._-]+$ ]]
+            gh release download "$TAG" --pattern "${file#artifacts/}" --dir artifacts
+          done < SHA256SUMS
+          sha256sum --check SHA256SUMS
       - uses: actions/download-artifact@v8.0.2
+        if: ${{ !inputs.publish_existing }}
         with:
           name: ${{ env.SDK }}
           path: artifacts
@@ -88,8 +116,10 @@ jobs:
           cp LICENSE rust/LICENSE
           cargo publish --locked --manifest-path rust/Cargo.toml
       - if: env.SDK == 'ruby'
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.GEM_HOST_API_KEY }}
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: '258653' # bialyjack
+      - if: env.SDK == 'ruby'
         run: gem push artifacts/*.gem
       - if: env.SDK == 'php'
         env:
