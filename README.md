@@ -2,7 +2,23 @@
 
 Choose a server-side client to search the reference catalog, display localized names and look up saved IDs. All seven SDKs use `https://api.petlium.dev` by default. Try the [species search examples](https://github.com/bialyjack/petlium-integration-cookbook/blob/main/recipes/sdks.md) without an API key.
 
-Clone the repository, then select your language below for installation instructions.
+## Install 0.1.0
+
+Each [GitHub release](https://github.com/bialyjack/petlium-sdk/releases) includes SHA-256 checksums. Choose one SDK. These commands work without cloning this repository.
+
+| SDK | Install in your project |
+| --- | --- |
+| [TypeScript](https://github.com/bialyjack/petlium-sdk/releases/tag/typescript/v0.1.0) | `npm install https://github.com/bialyjack/petlium-sdk/releases/download/typescript/v0.1.0/petlium-0.1.0.tgz` |
+| [Go](https://github.com/bialyjack/petlium-sdk/releases/tag/go/v0.1.0) | `go get github.com/bialyjack/petlium-sdk/go@v0.1.0` |
+| [Rust](https://github.com/bialyjack/petlium-sdk/releases/tag/rust/v0.1.0) | `cargo add petlium --git https://github.com/bialyjack/petlium-sdk.git --tag rust/v0.1.0` |
+| [Python](https://github.com/bialyjack/petlium-sdk/releases/tag/python/v0.1.0) | `python -m pip install https://github.com/bialyjack/petlium-sdk/releases/download/python/v0.1.0/petlium-0.1.0-py3-none-any.whl` |
+| [PHP](https://github.com/bialyjack/petlium-sdk/releases/tag/php/v0.1.0) | Run `composer config repositories.petlium vcs https://github.com/bialyjack/petlium-sdk-php` then `composer require petlium/sdk:0.1.0`. |
+| [Ruby](https://github.com/bialyjack/petlium-sdk/releases/tag/ruby/v0.1.0) | Download the [gem](https://github.com/bialyjack/petlium-sdk/releases/download/ruby/v0.1.0/petlium-0.1.0.gem) and run `gem install --local petlium-0.1.0.gem`. |
+| [Java](https://github.com/bialyjack/petlium-sdk/releases/tag/java/v0.1.0) | Add the [JAR](https://github.com/bialyjack/petlium-sdk/releases/download/java/v0.1.0/petlium-0.1.0.jar) and `com.google.code.gson:gson:2.13.2` to your classpath. |
+
+## Build from source
+
+Clone the repository, then select your language below for local installation instructions.
 
 ```sh
 git clone https://github.com/bialyjack/petlium-sdk.git
@@ -65,6 +81,6 @@ Run `./tests/run.sh` from the repository root with the runtimes above, npm, Carg
 
 ## Releases
 
-Each language has its own version and tag. See [release instructions](RELEASING.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md). The TypeScript package name is `petlium`. Use the local install instructions until the first registry release.
+Each language has its own version and tag. See [release instructions](RELEASING.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md). The TypeScript package name is `petlium`.
 
 SDK code is available under the [MIT License](LICENSE). The API data has separate CC BY 4.0 terms.
