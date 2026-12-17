@@ -1,10 +1,9 @@
 # Petlium for Go
 
-From your application module, point Go at this checkout.
+Run this command from your application module.
 
 ```sh
-go mod edit -replace github.com/bialyjack/petlium-sdk/go=/path/to/petlium-sdk/go
-go get github.com/bialyjack/petlium-sdk/go
+go get github.com/bialyjack/petlium-sdk/go@v0.1.0
 ```
 
 ```go

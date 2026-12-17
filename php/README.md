@@ -1,10 +1,9 @@
 # Petlium for PHP
 
-With PHP 8.1+ and cURL, run these commands from your Composer project.
+With PHP 8.1+ and cURL, run this command from your Composer project.
 
 ```sh
-composer config repositories.petlium path /path/to/petlium-sdk/php
-composer require 'petlium/sdk:@dev'
+composer require petlium/sdk:0.1.0
 ```
 
 ```php

@@ -114,7 +114,10 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           cp LICENSE rust/LICENSE
-          cargo publish --locked --manifest-path rust/Cargo.toml
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          cmp LICENSE rust/LICENSE
+          cargo publish --locked --allow-dirty --manifest-path rust/Cargo.toml
       - if: env.SDK == 'ruby'
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
         with:

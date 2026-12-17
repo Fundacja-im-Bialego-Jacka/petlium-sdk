@@ -11,14 +11,14 @@ Each [GitHub release](https://github.com/bialyjack/petlium-sdk/releases) include
 | [TypeScript](https://github.com/bialyjack/petlium-sdk/releases/tag/typescript/v0.1.0) | `npm install https://github.com/bialyjack/petlium-sdk/releases/download/typescript/v0.1.0/petlium-0.1.0.tgz` |
 | [Go](https://github.com/bialyjack/petlium-sdk/releases/tag/go/v0.1.0) | `go get github.com/bialyjack/petlium-sdk/go@v0.1.0` |
 | [Rust](https://github.com/bialyjack/petlium-sdk/releases/tag/rust/v0.1.0) | `cargo add petlium --git https://github.com/bialyjack/petlium-sdk.git --tag rust/v0.1.0` |
-| [Python](https://github.com/bialyjack/petlium-sdk/releases/tag/python/v0.1.0) | `python -m pip install https://github.com/bialyjack/petlium-sdk/releases/download/python/v0.1.0/petlium-0.1.0-py3-none-any.whl` |
-| [PHP](https://github.com/bialyjack/petlium-sdk/releases/tag/php/v0.1.0) | Run `composer config repositories.petlium vcs https://github.com/bialyjack/petlium-sdk-php` then `composer require petlium/sdk:0.1.0`. |
-| [Ruby](https://github.com/bialyjack/petlium-sdk/releases/tag/ruby/v0.1.0) | Download the [gem](https://github.com/bialyjack/petlium-sdk/releases/download/ruby/v0.1.0/petlium-0.1.0.gem) and run `gem install --local petlium-0.1.0.gem`. |
+| [Python](https://pypi.org/project/petlium/0.1.0/) | `python -m pip install petlium==0.1.0` |
+| [PHP](https://packagist.org/packages/petlium/sdk) | `composer require petlium/sdk:0.1.0` |
+| [Ruby](https://rubygems.org/gems/petlium/versions/0.1.0) | `gem install petlium -v 0.1.0` |
 | [Java](https://github.com/bialyjack/petlium-sdk/releases/tag/java/v0.1.0) | Add the [JAR](https://github.com/bialyjack/petlium-sdk/releases/download/java/v0.1.0/petlium-0.1.0.jar) and `com.google.code.gson:gson:2.13.2` to your classpath. |
 
 ## Build from source
 
-Clone the repository, then select your language below for local installation instructions.
+Clone the repository to build and test the clients locally. Each language guide below includes a usage example.
 
 ```sh
 git clone https://github.com/bialyjack/petlium-sdk.git

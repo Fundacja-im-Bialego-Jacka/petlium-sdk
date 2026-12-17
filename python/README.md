@@ -1,6 +1,6 @@
 # Petlium for Python
 
-Install in a Python 3.11+ virtual environment with `python -m pip install /path/to/petlium-sdk/python`.
+Install in a Python 3.11+ virtual environment with `python -m pip install petlium==0.1.0`.
 
 ```python
 from petlium import Client
