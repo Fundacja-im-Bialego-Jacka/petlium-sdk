@@ -21,7 +21,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Fundacja-im-Bialego-Jacka/petlium-sdk.git",
+    "url": "git+https://github.com/bialyjack/petlium-sdk.git",
     "directory": "typescript"
   },
   "description": "Official server-side TypeScript client for Petlium"

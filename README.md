@@ -1,11 +1,11 @@
 # Petlium SDKs
 
-Choose a server-side client to search the reference catalog, display localized names and look up saved IDs. All seven SDKs use `https://api.petlium.dev` by default. Try the [species search examples](https://github.com/Fundacja-im-Bialego-Jacka/petlium-integration-cookbook/blob/main/recipes/sdks.md) without an API key.
+Choose a server-side client to search the reference catalog, display localized names and look up saved IDs. All seven SDKs use `https://api.petlium.dev` by default. Try the [species search examples](https://github.com/bialyjack/petlium-integration-cookbook/blob/main/recipes/sdks.md) without an API key.
 
 Clone the repository, then select your language below for installation instructions.
 
 ```sh
-git clone https://github.com/Fundacja-im-Bialego-Jacka/petlium-sdk.git
+git clone https://github.com/bialyjack/petlium-sdk.git
 cd petlium-sdk
 ```
 
@@ -55,7 +55,7 @@ For breed measurements, call `client.listAnimalMeasurements({ breed_id: breedId,
 
 A species filter includes its breeds. Use `scope=species` for definitions and `scope=breed` for breed rows. Life stages use the parent species even with a breed filter, so omit `scope=breed` for that lookup.
 
-For animal colors, call `client.listAnimalColors({ breed_id: breedId, category: "coat", strict: true })` in TypeScript or `client.list_animal_colors(breed_id=breed_id, category="coat", strict=True)` in Python. Omit both IDs for the global vocabulary. Categories include `coat`, `plumage`, `scales`, `pattern` and `morph`. Without strict mode, check `fallback` before using a species palette for a breed. Keep each color’s `id`, `category` and `sources`. See the [Animal Colors recipe](https://github.com/Fundacja-im-Bialego-Jacka/petlium-integration-cookbook/blob/main/recipes/animal-colors.md).
+For animal colors, call `client.listAnimalColors({ breed_id: breedId, category: "coat", strict: true })` in TypeScript or `client.list_animal_colors(breed_id=breed_id, category="coat", strict=True)` in Python. Omit both IDs for the global vocabulary. Categories include `coat`, `plumage`, `scales`, `pattern` and `morph`. Without strict mode, check `fallback` before using a species palette for a breed. Keep each color’s `id`, `category` and `sources`. See the [Animal Colors recipe](https://github.com/bialyjack/petlium-integration-cookbook/blob/main/recipes/animal-colors.md).
 
 For one blood group, use `group_id` and check the returned ID. Keep the catalog metadata, including `coverage`, `evidence_status`, `completeness` and `note`, even when `data` is empty.
 

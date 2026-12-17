@@ -17,7 +17,7 @@ External publication requires a public repository and the repository variable `P
 
 | Directory | Destination | One-time setup |
 | --- | --- | --- |
-| typescript | npm package `petlium` | Secure the package name and configure npm trusted publishing for owner `Fundacja-im-Bialego-Jacka`, repository `petlium-sdk`, workflow `release.yml`, environment `typescript`. Bootstrap the first version with an authorized npm account if required. |
+| typescript | npm package `petlium` | Secure the package name and configure npm trusted publishing for owner `bialyjack`, repository `petlium-sdk`, workflow `release.yml`, environment `typescript`. Bootstrap the first version with an authorized npm account if required. |
 | python | PyPI project `petlium` | Set a pending or existing trusted publisher for the same owner, repository and workflow, environment `python`. |
 | rust | crates.io crate `petlium` | Set the environment secret `CARGO_REGISTRY_TOKEN` with publishing access. |
 | ruby | RubyGems gem `petlium` | Set the environment secret `GEM_HOST_API_KEY` with gem push access. |

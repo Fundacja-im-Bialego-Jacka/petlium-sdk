@@ -15,9 +15,9 @@
     <url>https://petlium.dev</url>
   </developer></developers>
   <scm>
-    <connection>scm:git:https://github.com/Fundacja-im-Bialego-Jacka/petlium-sdk.git</connection>
-    <developerConnection>scm:git:ssh://git@github.com/Fundacja-im-Bialego-Jacka/petlium-sdk.git</developerConnection>
-    <url>https://github.com/Fundacja-im-Bialego-Jacka/petlium-sdk</url>
+    <connection>scm:git:https://github.com/bialyjack/petlium-sdk.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/bialyjack/petlium-sdk.git</developerConnection>
+    <url>https://github.com/bialyjack/petlium-sdk</url>
   </scm>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>

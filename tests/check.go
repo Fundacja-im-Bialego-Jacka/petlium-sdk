@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	p "github.com/Fundacja-im-Bialego-Jacka/petlium-sdk/go"
+	p "github.com/bialyjack/petlium-sdk/go"
 )
 
 func check(err error) {

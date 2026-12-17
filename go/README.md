@@ -3,8 +3,8 @@
 From your application module, point Go at this checkout.
 
 ```sh
-go mod edit -replace github.com/Fundacja-im-Bialego-Jacka/petlium-sdk/go=/path/to/petlium-sdk/go
-go get github.com/Fundacja-im-Bialego-Jacka/petlium-sdk/go
+go mod edit -replace github.com/bialyjack/petlium-sdk/go=/path/to/petlium-sdk/go
+go get github.com/bialyjack/petlium-sdk/go
 ```
 
 ```go
@@ -14,7 +14,7 @@ import (
     "context"
     "fmt"
     "log"
-    "github.com/Fundacja-im-Bialego-Jacka/petlium-sdk/go"
+    "github.com/bialyjack/petlium-sdk/go"
 )
 
 func main() {

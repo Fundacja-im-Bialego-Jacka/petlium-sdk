@@ -1,3 +1,3 @@
-module github.com/Fundacja-im-Bialego-Jacka/petlium-sdk/go
+module github.com/bialyjack/petlium-sdk/go
 
 go 1.17
