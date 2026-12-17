@@ -1,0 +1,28 @@
+{
+  "name": "petlium",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/node": "^20.19.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fundacja-im-Bialego-Jacka/petlium-sdk.git",
+    "directory": "typescript"
+  },
+  "description": "Official server-side TypeScript client for Petlium"
+}

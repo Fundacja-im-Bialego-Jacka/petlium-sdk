@@ -1,0 +1,3905 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Petlium API",
+    "description": "Build a pet registration form or look up a scientific classification. Start with `GET /v1/species?q=dog&lang=pl` to find dogs and display the Polish name. Use the returned species ID to load its breeds.\n\n**Authentication** — API keys are optional for catalog reads. To track usage on your account, send your partner key in `Authorization: Bearer <key>` or `X-API-Key`. Keep the key on your server. All keys for a partner share one rate limit.\n\n**Names and IDs** — Store the Petlium ID and display `name`. Set `lang` to request a language or inspect `names` for all available translations. Species, breeds and scientific taxa have separate IDs.\n\n**Pagination** — List requests return active records in `data`. Pass `next_cursor` as `cursor` with the same filters until it is null. An empty array means no matches.\n\n**Caching** — Save the response ETag and send it in `If-None-Match` on the same request. A 304 means you can reuse your saved response. Petlium licenses its own contributions under CC BY 4.0. Upstream licenses remain in effect. Public domain data remain public domain. Literature links are citations only.",
+    "license": {
+      "name": "CC-BY-4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.petlium.dev"
+    }
+  ],
+  "paths": {
+    "/v1/animal-colors": {
+      "get": {
+        "tags": [
+          "animal-colors"
+        ],
+        "summary": "List animal colors by species or breed",
+        "description": "Omit both IDs for the full vocabulary. Filter by category and supply a Petlium species or breed ID for sources. Morph and pattern coverage is partial. A color may occur in a marking or combination. Shelter observations do not certify breed standards. Use strict=true to suppress species fallback when breed evidence is missing.",
+        "operationId": "list_animal_colors",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Petlium ID from GET /v1/species. Inferred when only breed_id is supplied.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium ID from GET /v1/species/{id}/breeds.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "strict",
+            "in": "query",
+            "description": "Disable species fallback for breeds with no data, including mixed and unknown.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "One of coat, plumage, scales, morph or pattern.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Override Accept-Language. Defaults to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Animal colors",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColorPage"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/animal-measurements": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Animal measurements",
+        "description": "Observed weight in kg and body dimensions in cm. Means, medians and ranges describe study populations.",
+        "operationId": "list_animal_measurements",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/animal-sizes": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Animal sizes",
+        "description": "Dog weight bands and breed classifications derived from the combined adult median. Lower bounds inclusive, upper bounds exclusive.",
+        "operationId": "list_animal_sizes",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/breeds/{id}": {
+      "get": {
+        "tags": [
+          "breeds"
+        ],
+        "summary": "Get a breed by ID",
+        "description": "Use the breed ID from the species’ breed list. For example, `GET /v1/breeds/{id}?lang=uk` requests the Ukrainian label. Before saving a choice, compare `species_id` with the species selected on the form. Check `status` for older IDs and review any `merged_into` or `replaced_by` links.",
+        "operationId": "get_breed",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Breed ID from `GET /v1/species/{id}/breeds`. Use the 24-character Petlium ID, not an external identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for `name` (en, pl, de, es, uk); overrides `Accept-Language`. Falls back to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One breed with its kind, localized names and owning species ID",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Breed"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response, as this response has no body"
+          },
+          "400": {
+            "description": "A query value is invalid. Check the filter values and cursor in your request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ID is malformed or no breed exists with that ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/coat-types": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Coat types",
+        "description": "Observed coat lengths, textures and undercoat types. Breed observations may cover only one variety.",
+        "operationId": "list_coat_types",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/distinctive-features": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Distinctive features",
+        "description": "Visible breed traits and species identification terms. Identification terms describe individuals and never imply a breed predisposition.",
+        "operationId": "list_distinctive_features",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/eye-colors": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Eye colors",
+        "description": "Observed iris colors and heterochromia. Population restrictions apply to the individual observation.",
+        "operationId": "list_eye_colors",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/life-expectancy": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Life expectancy",
+        "description": "Life expectancy at birth in years with 95% confidence intervals by population. Individual lifespans vary.",
+        "operationId": "list_life_expectancy",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/life-stages": {
+      "get": {
+        "tags": [
+          "animal-profiles"
+        ],
+        "summary": "Life stages",
+        "description": "Age bands in completed months, inclusive start and exclusive end. Breed filters return species definitions. Population weight phases describe growth only.",
+        "operationId": "list_life_stages",
+        "parameters": [
+          {
+            "name": "species_id",
+            "in": "query",
+            "description": "Include the species and its breeds. Use scope=species for species records only.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breed_id",
+            "in": "query",
+            "description": "Petlium breed ID. Life stages use the parent species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Filter the returned records by scope (species or breed).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching observations and definitions",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Profile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Reuse the cached response."
+          },
+          "400": {
+            "description": "Inconsistent filters or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown species or breed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/species": {
+      "get": {
+        "tags": [
+          "species"
+        ],
+        "summary": "Search domestic species",
+        "description": "Find an animal by a common name in any supported language. For example, `GET /v1/species?q=dog&lang=pl&limit=5` searches for dog and requests Polish labels. Use each result’s `id` as the option value. To offer only species with breed choices, add `has_breeds=true`.",
+        "operationId": "list_species",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search names across languages, for example `dog`. Matches ignore case and tolerate spelling errors. Omit to browse.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "has_breeds",
+            "in": "query",
+            "description": "Set `true` for species with breed choices or `false` for those without. Omit to include both.\nWhether a breed picker is available for this species.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Copy `next_cursor` from the last response. Omit on the first request and restart when filters change.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Records per page. Defaults to 50. Values below 1 or above 100 are clamped to that range.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for `name` (en, pl, de, es, uk); overrides `Accept-Language`. Falls back to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching active species, including breed availability and linked taxa",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Species"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response, as this response has no body"
+          },
+          "400": {
+            "description": "A query value is invalid. Check the filter values and cursor in your request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/species/{id}": {
+      "get": {
+        "tags": [
+          "species"
+        ],
+        "summary": "Get a species by ID",
+        "description": "Load a saved species selection in the current language with `GET /v1/species/{id}?lang=de`. If `has_breeds` is true, use this same ID to list breeds. For scientific details, follow the ID of the primary entry in `taxa` when one exists. Check `status` for older IDs and review any `merged_into` or `replaced_by` links.",
+        "operationId": "get_species",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Species ID from `GET /v1/species`. Use the 24-character Petlium ID, not an external identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for `name` (en, pl, de, es, uk); overrides `Accept-Language`. Falls back to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One domestic species with localized names and scientific links",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Species"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response, as this response has no body"
+          },
+          "400": {
+            "description": "A query value is invalid. Check the filter values and cursor in your request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ID is malformed or no species exists with that ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/species/{id}/blood-groups": {
+      "get": {
+        "tags": [
+          "blood-groups"
+        ],
+        "summary": "List blood groups for a species",
+        "description": "Use a species ID from `GET /v1/species`. For example, request `?classification=clinical&kind=type` for the feline AB types A, B and AB. Omit filters to include research terminology. Use `kind=research_observation` for study findings such as budgerigar P1/Pᵏ reactivity. Display these separately from selectable types and results. Match antigen labels case-sensitively (I and i) or use stable IDs. Follow `parent_id` to a system in the unfiltered catalog, possibly on another page. Each entry has a reference, verification date and evidence category. Use `results` only for the indicated antigen. An empty list means no result vocabulary is specified.\n\nRead `note` and `completeness` even for established classifications. Coverage and completeness describe the entire species catalog before filtering. A known species without data returns `coverage: unavailable`, `covered: false` and an empty array. Read `evidence_status` even for empty catalogs. It matches coverage when terms exist. Otherwise `documented` means published work awaits verification of labels, `not_detected` reports a negative study finding, `unknown` means insufficient evidence, and `not_applicable` requires a more specific species. Goldfish research covers red crucian carp only. These terms cannot determine an animal’s blood type or transfusion compatibility.",
+        "operationId": "list_blood_groups",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Petlium species ID from GET /v1/species.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "description": "Exact stable entry ID from this species. An unknown ID returns an empty page.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "classification",
+            "in": "query",
+            "description": "Only include clinical terminology or research entries. Omit to include both.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Classification"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Limit to systems, antigens, types or research observations.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BloodGroupKind"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Records per page, clamped to 1–100. Defaults to 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Omit on the first request. Reuse next_cursor with the same species and filters.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reference terms and coverage for this species.",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BloodGroupPage"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response."
+          },
+          "400": {
+            "description": "Invalid limit or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or malformed species ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/species/{id}/breeds": {
+      "get": {
+        "tags": [
+          "breeds"
+        ],
+        "summary": "Search breeds for a species",
+        "description": "Pass the species ID from `GET /v1/species`. For example, `GET /v1/species/{id}/breeds?q=labrador&lang=pl` searches within that species. Omit `q` to browse or add `kind=purebred` to narrow the results. A known species with no matches returns an empty page.",
+        "operationId": "list_breeds",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Species ID from `GET /v1/species`. Use the 24-character Petlium ID, not an external identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search names across languages, for example `labrador`. Matches ignore case and tolerate spelling errors. Omit to browse.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Filter by one kind. Choose `purebred`, `variety`, `crossbreed`, `mixed` or `unknown`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Copy `next_cursor` from the last response. Omit on the first request and restart when filters change.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Records per page. Defaults to 50. Values below 1 or above 100 are clamped to that range.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for `name` (en, pl, de, es, uk); overrides `Accept-Language`. Falls back to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active breeds matching this species and the supplied filters",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Breed"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response, as this response has no body"
+          },
+          "400": {
+            "description": "A query value is invalid. Check the filter values and cursor in your request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ID is malformed or no species exists with that ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/taxa": {
+      "get": {
+        "tags": [
+          "taxa"
+        ],
+        "summary": "Search scientific taxa",
+        "description": "Find a group by scientific or common name. Try `GET /v1/taxa?q=Canis&rank=genus` to narrow the search to genera. Compare the scientific name, rank and parent before selecting a match. To populate a pet species picker, use `GET /v1/species`.",
+        "operationId": "list_taxa",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search names across languages, for example `Canis`. Matches ignore case and tolerate spelling errors. Omit to browse.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rank",
+            "in": "query",
+            "description": "Match an exact rank such as `genus`, `species` or `subspecies`. Omit to search all ranks.\nLevel in the scientific hierarchy, such as genus or species.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Copy `next_cursor` from the last response. Omit on the first request and restart when filters change.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Records per page. Defaults to 50. Values below 1 or above 100 are clamped to that range.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for `name` (en, pl, de, es, uk); overrides `Accept-Language`. Falls back to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching active taxa with scientific names, ranks and parents",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse_Taxon"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response, as this response has no body"
+          },
+          "400": {
+            "description": "A query value is invalid. Check the filter values and cursor in your request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/v1/taxa/{id}": {
+      "get": {
+        "tags": [
+          "taxa"
+        ],
+        "summary": "Get a taxon by ID",
+        "description": "Use an ID from the taxa search or a species’ `taxa` array. Read `scientific_name` and `synonyms` to reconcile names across sources. To walk up the classification, request `GET /v1/taxa/{id}` again with `parent.id` until `parent` is null. Check `status` for older IDs and review any `merged_into` or `replaced_by` links.",
+        "operationId": "get_taxon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Taxon ID from `GET /v1/taxa`. Use the 24-character Petlium ID, not an external identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language for `name` (en, pl, de, es, uk); overrides `Accept-Language`. Falls back to English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One taxon with authorship, synonyms and its immediate parent",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current minute window"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taxon"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The ETag matches. Reuse your cached response, as this response has no body"
+          },
+          "400": {
+            "description": "A query value is invalid. Check the filter values and cursor in your request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ID is malformed or no taxon exists with that ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this IP or partner",
+            "headers": {
+              "RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per minute for this IP or partner"
+              },
+              "RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Always 0 on a 429"
+              },
+              "RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the current window ends"
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnimalColor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "names",
+          "category",
+          "sources"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/BTreeMap"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColorSource"
+            },
+            "description": "Direct evidence for species or breed. Global lists omit references."
+          }
+        }
+      },
+      "BTreeMap": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "propertyNames": {
+          "type": "string"
+        }
+      },
+      "BloodCatalog": {
+        "type": "object",
+        "required": [
+          "coverage",
+          "additional_source_urls",
+          "data"
+        ],
+        "properties": {
+          "additional_source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/Completeness",
+            "description": "Scope of the entire catalog across all pages and classifications. Established evidence can still be partial."
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage",
+            "description": "Scope of available evidence. Check this and the note before using the entries."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BloodGroup"
+            }
+          },
+          "evidence_status": {
+            "$ref": "#/components/schemas/EvidenceStatus",
+            "description": "Describes the evidence for the species even when no terms are published."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Scope, historical classifications or disagreements between sources."
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Primary veterinary reference for all terms in this catalog."
+          },
+          "verified_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Date the evidence or catalog scope was reviewed (YYYY-MM-DD)."
+          }
+        }
+      },
+      "BloodGroup": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "classification",
+          "evidence",
+          "source_url",
+          "verified_on",
+          "results"
+        ],
+        "properties": {
+          "classification": {
+            "$ref": "#/components/schemas/Classification",
+            "description": "Clinical terminology or research use only. Neither implies suitability for transfusion."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence",
+            "description": "Nature of the supporting evidence. Unreviewed marks older staff overrides."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable reference code. Keep this ID when correcting a label."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BloodGroupKind"
+          },
+          "name": {
+            "type": "string",
+            "description": "Case-sensitive designation. Preserve case when matching antigen labels."
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID of a system in this species. Its row may be on another page or outside the filter."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypingResult"
+            },
+            "description": "Supported reporting vocabulary for this antigen. Empty when no result options are specified."
+          },
+          "source_url": {
+            "type": "string",
+            "description": "Reference selected from the catalog sources for this term."
+          },
+          "verified_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Date this term was checked against its reference."
+          }
+        }
+      },
+      "BloodGroupKind": {
+        "type": "string",
+        "enum": [
+          "antigen",
+          "type",
+          "system",
+          "research_observation"
+        ]
+      },
+      "BloodGroupPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BloodCatalog"
+          },
+          {
+            "type": "object",
+            "required": [
+              "species_id",
+              "covered"
+            ],
+            "properties": {
+              "covered": {
+                "type": "boolean",
+                "description": "True if the catalog covers this species, even on an empty page."
+              },
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Pass this value as cursor for the next page. Null on the last page."
+              },
+              "species_id": {
+                "type": "string",
+                "description": "Petlium species ID from the request."
+              }
+            }
+          }
+        ]
+      },
+      "Breed": {
+        "type": "object",
+        "required": [
+          "id",
+          "species_id",
+          "kind",
+          "status",
+          "replaced_by",
+          "names",
+          "external_refs"
+        ],
+        "properties": {
+          "external_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            },
+            "description": "Identifiers and links for matching this record in external catalogs."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable Petlium identifier. Use this value for lookups and storage."
+          },
+          "kind": {
+            "type": "string",
+            "description": "purebred | variety | crossbreed | mixed | unknown"
+          },
+          "merged_into": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID of the surviving record after a merge, otherwise null."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Common name in the requested language (falls back to English, then any); null if the breed has no names."
+          },
+          "names": {
+            "type": "object",
+            "description": "Preferred common name per language.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "replaced_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Possible successor IDs. Review multiple candidates before updating a saved selection."
+          },
+          "species_id": {
+            "type": "string",
+            "description": "ID of the domestic species this breed belongs to."
+          },
+          "status": {
+            "type": "string",
+            "description": "Record lifecycle state. Only active records appear in searches."
+          }
+        }
+      },
+      "Classification": {
+        "type": "string",
+        "enum": [
+          "clinical",
+          "research"
+        ]
+      },
+      "ColorPage": {
+        "type": "object",
+        "required": [
+          "fallback",
+          "data"
+        ],
+        "properties": {
+          "breed_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnimalColor"
+            }
+          },
+          "fallback": {
+            "type": "boolean",
+            "description": "True when the breed has no mappings and the species list was used."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "species_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ColorSource": {
+        "type": "object",
+        "required": [
+          "system",
+          "kind",
+          "url"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Evidence type such as observed, structured, scientific, curated or literature."
+          },
+          "system": {
+            "type": "string",
+            "description": "Source identifier from the public license metadata."
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "Completeness": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "partial",
+          "unknown"
+        ]
+      },
+      "Coverage": {
+        "type": "string",
+        "enum": [
+          "established",
+          "partial",
+          "research",
+          "unavailable"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "description": "JSON error envelope: `{ \"error\": { \"code\", \"message\" } }`.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        }
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable reason, such as `bad_request`, `unauthorized`, `not_found` or `rate_limited`."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable explanation. Use the code for program logic."
+          }
+        }
+      },
+      "Evidence": {
+        "type": "string",
+        "enum": [
+          "reference",
+          "study",
+          "historical",
+          "unreviewed"
+        ]
+      },
+      "EvidenceStatus": {
+        "type": "string",
+        "enum": [
+          "established",
+          "partial",
+          "research",
+          "documented",
+          "not_detected",
+          "unknown",
+          "not_applicable"
+        ]
+      },
+      "ExternalRef": {
+        "type": "object",
+        "required": [
+          "system",
+          "value"
+        ],
+        "properties": {
+          "system": {
+            "type": "string",
+            "description": "Source catalog, such as Wikidata."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Direct source link when available."
+          },
+          "value": {
+            "type": "string",
+            "description": "Identifier used by the source catalog."
+          }
+        }
+      },
+      "ListResponse_Breed": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "species_id",
+                "kind",
+                "status",
+                "replaced_by",
+                "names",
+                "external_refs"
+              ],
+              "properties": {
+                "external_refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalRef"
+                  },
+                  "description": "Identifiers and links for matching this record in external catalogs."
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Stable Petlium identifier. Use this value for lookups and storage."
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "purebred | variety | crossbreed | mixed | unknown"
+                },
+                "merged_into": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "ID of the surviving record after a merge, otherwise null."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Common name in the requested language (falls back to English, then any); null if the breed has no names."
+                },
+                "names": {
+                  "type": "object",
+                  "description": "Preferred common name per language.",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                },
+                "replaced_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Possible successor IDs. Review multiple candidates before updating a saved selection."
+                },
+                "species_id": {
+                  "type": "string",
+                  "description": "ID of the domestic species this breed belongs to."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Record lifecycle state. Only active records appear in searches."
+                }
+              }
+            },
+            "description": "Records on this page. An empty array means there are no results for this page."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        }
+      },
+      "ListResponse_Profile": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "species_id",
+                "sources"
+              ],
+              "properties": {
+                "breed_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Null for a species-wide observation or definition."
+                },
+                "ci95_high": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
+                "ci95_low": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "max_kg_exclusive": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Omitted for the largest size."
+                },
+                "max_months_exclusive": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32",
+                  "description": "Omitted for the final age group."
+                },
+                "mean_cm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Mean measurement in centimeters. See code for the measured dimension."
+                },
+                "mean_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Arithmetic mean weight, distinct from median_kg."
+                },
+                "median_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
+                "min_age_months": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                },
+                "min_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
+                "min_months": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "names": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                },
+                "observed_max_cm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Largest observed measurement in the sample."
+                },
+                "observed_min_cm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Smallest observed measurement in the sample."
+                },
+                "p25_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
+                "p75_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
+                "population": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sample_size": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32",
+                  "description": "Animals in this measurement sample."
+                },
+                "scheme": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Identification vocabulary or age classification where applicable."
+                },
+                "sd_cm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Standard deviation in centimeters."
+                },
+                "sd_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "Standard deviation of weight."
+                },
+                "sex": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "all, female or male. Omitted if no sex breakdown is provided."
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Public source registry keys. Derived sizes cite both studies."
+                },
+                "species_id": {
+                  "type": "string"
+                },
+                "years_at_birth": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                }
+              }
+            },
+            "description": "Records on this page. An empty array means there are no results for this page."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        }
+      },
+      "ListResponse_Species": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status",
+                "replaced_by",
+                "names",
+                "has_breeds",
+                "taxa",
+                "external_refs"
+              ],
+              "properties": {
+                "external_refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalRef"
+                  },
+                  "description": "Identifiers and links for matching this record in external catalogs."
+                },
+                "has_breeds": {
+                  "type": "boolean",
+                  "description": "Whether a breed picker is available for this species."
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Stable Petlium identifier. Use this value for lookups and storage."
+                },
+                "merged_into": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "ID of the surviving record after a merge, otherwise null."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Common name in the requested language (falls back to English, then any); null if the species has no names."
+                },
+                "names": {
+                  "type": "object",
+                  "description": "Preferred common name per language.",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                },
+                "replaced_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Possible successor IDs. Review multiple candidates before updating a saved selection."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Record lifecycle state. Only active records appear in searches."
+                },
+                "taxa": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpeciesTaxon"
+                  },
+                  "description": "Scientific records associated with this species. Some domestic groups have no exact match."
+                }
+              }
+            },
+            "description": "Records on this page. An empty array means there are no results for this page."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        }
+      },
+      "ListResponse_Taxon": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "scientific_name",
+                "rank",
+                "status",
+                "replaced_by",
+                "name",
+                "names",
+                "synonyms",
+                "external_refs"
+              ],
+              "properties": {
+                "authorship": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Author and publication details of the scientific name, when known."
+                },
+                "external_refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalRef"
+                  },
+                  "description": "Identifiers and links for matching this record in external catalogs."
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Stable Petlium identifier. Use this value for lookups and storage."
+                },
+                "merged_into": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "ID of the surviving record after a merge, otherwise null."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Common name in the requested language (falls back to English, then any, then the scientific name)."
+                },
+                "names": {
+                  "type": "object",
+                  "description": "Preferred common name per language.",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                },
+                "parent": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ParentRef",
+                      "description": "Immediate ancestor. Null when no parent is recorded."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rank": {
+                  "type": "string",
+                  "description": "Level in the scientific hierarchy, such as genus or species."
+                },
+                "replaced_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Possible successor IDs. Review multiple candidates before updating a saved selection."
+                },
+                "scientific_name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Record lifecycle state. Only active records appear in searches."
+                },
+                "synonyms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Other scientific names associated with this taxon."
+                }
+              }
+            },
+            "description": "Records on this page. An empty array means there are no results for this page."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor for the next page; null on the last page."
+          }
+        }
+      },
+      "ParentRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "scientific_name",
+          "rank"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable Petlium identifier. Use this value for lookups and storage."
+          },
+          "rank": {
+            "type": "string",
+            "description": "Level in the scientific hierarchy, such as genus or species."
+          },
+          "scientific_name": {
+            "type": "string"
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "required": [
+          "species_id",
+          "sources"
+        ],
+        "properties": {
+          "breed_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null for a species-wide observation or definition."
+          },
+          "ci95_high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "ci95_low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_kg_exclusive": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Omitted for the largest size."
+          },
+          "max_months_exclusive": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Omitted for the final age group."
+          },
+          "mean_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Mean measurement in centimeters. See code for the measured dimension."
+          },
+          "mean_kg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Arithmetic mean weight, distinct from median_kg."
+          },
+          "median_kg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "min_age_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "min_kg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "min_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "names": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "observed_max_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Largest observed measurement in the sample."
+          },
+          "observed_min_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Smallest observed measurement in the sample."
+          },
+          "p25_kg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "p75_kg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "population": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sample_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Animals in this measurement sample."
+          },
+          "scheme": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identification vocabulary or age classification where applicable."
+          },
+          "sd_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Standard deviation in centimeters."
+          },
+          "sd_kg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Standard deviation of weight."
+          },
+          "sex": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "all, female or male. Omitted if no sex breakdown is provided."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public source registry keys. Derived sizes cite both studies."
+          },
+          "species_id": {
+            "type": "string"
+          },
+          "years_at_birth": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "Species": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "replaced_by",
+          "names",
+          "has_breeds",
+          "taxa",
+          "external_refs"
+        ],
+        "properties": {
+          "external_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            },
+            "description": "Identifiers and links for matching this record in external catalogs."
+          },
+          "has_breeds": {
+            "type": "boolean",
+            "description": "Whether a breed picker is available for this species."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable Petlium identifier. Use this value for lookups and storage."
+          },
+          "merged_into": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID of the surviving record after a merge, otherwise null."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Common name in the requested language (falls back to English, then any); null if the species has no names."
+          },
+          "names": {
+            "type": "object",
+            "description": "Preferred common name per language.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "replaced_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Possible successor IDs. Review multiple candidates before updating a saved selection."
+          },
+          "status": {
+            "type": "string",
+            "description": "Record lifecycle state. Only active records appear in searches."
+          },
+          "taxa": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeciesTaxon"
+            },
+            "description": "Scientific records associated with this species. Some domestic groups have no exact match."
+          }
+        }
+      },
+      "SpeciesTaxon": {
+        "type": "object",
+        "required": [
+          "id",
+          "scientific_name",
+          "rank",
+          "is_primary"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable Petlium identifier. Use this value for lookups and storage."
+          },
+          "is_primary": {
+            "type": "boolean",
+            "description": "True for the preferred scientific link when several taxa apply."
+          },
+          "rank": {
+            "type": "string",
+            "description": "Level in the scientific hierarchy, such as genus or species."
+          },
+          "scientific_name": {
+            "type": "string"
+          }
+        }
+      },
+      "Taxon": {
+        "type": "object",
+        "required": [
+          "id",
+          "scientific_name",
+          "rank",
+          "status",
+          "replaced_by",
+          "name",
+          "names",
+          "synonyms",
+          "external_refs"
+        ],
+        "properties": {
+          "authorship": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Author and publication details of the scientific name, when known."
+          },
+          "external_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalRef"
+            },
+            "description": "Identifiers and links for matching this record in external catalogs."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable Petlium identifier. Use this value for lookups and storage."
+          },
+          "merged_into": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID of the surviving record after a merge, otherwise null."
+          },
+          "name": {
+            "type": "string",
+            "description": "Common name in the requested language (falls back to English, then any, then the scientific name)."
+          },
+          "names": {
+            "type": "object",
+            "description": "Preferred common name per language.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ParentRef",
+                "description": "Immediate ancestor. Null when no parent is recorded."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "type": "string",
+            "description": "Level in the scientific hierarchy, such as genus or species."
+          },
+          "replaced_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Possible successor IDs. Review multiple candidates before updating a saved selection."
+          },
+          "scientific_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Record lifecycle state. Only active records appear in searches."
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other scientific names associated with this taxon."
+          }
+        }
+      },
+      "TypingResult": {
+        "type": "string",
+        "enum": [
+          "positive",
+          "weak_positive",
+          "negative",
+          "unknown"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "api_key": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "`X-API-Key: <key>` (alternative to Bearer)"
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "`Authorization: Bearer <key>`"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "animal-profiles",
+      "description": "Measurements, sizes, longevity, life stages and visible traits."
+    },
+    {
+      "name": "animal-colors",
+      "description": "Animal colors, patterns and morphs by species or breed."
+    },
+    {
+      "name": "species",
+      "description": "Choose a domestic animal for a form. Each entry tells you whether to show a breed selector and which scientific records are linked."
+    },
+    {
+      "name": "breeds",
+      "description": "Find breeds within one species or verify a saved breed selection. A mixed breed and an unknown breed are distinct choices."
+    },
+    {
+      "name": "blood-groups",
+      "description": "Species-specific reference terminology for recording veterinary blood typing results."
+    },
+    {
+      "name": "taxa",
+      "description": "Explore the scientific classification of vertebrates, from broad groups to individual species and subspecies."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+typescript/dist/
+node_modules/
+__pycache__/
+*.egg-info/
+build/
+*.gem
+target/
+/artifacts/
+/*/LICENSE

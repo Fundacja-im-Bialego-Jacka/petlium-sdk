@@ -1,0 +1,36 @@
+name: SDK checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [typescript, go, rust, python, php, ruby, java]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        if: matrix.sdk == 'typescript'
+        with:
+          node-version: 24
+      - name: Test against the shared HTTP contract
+        run: ./tests/run.sh "${{ matrix.sdk }}"
+      - name: Package
+        run: ./scripts/package.sh "${{ matrix.sdk }}"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.sdk }}
+          path: artifacts/*
+          if-no-files-found: error
